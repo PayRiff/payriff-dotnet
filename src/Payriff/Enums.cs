@@ -3,25 +3,31 @@ namespace Payriff;
 public enum Region
 {
     Azerbaijan = 1,
-    Saudi,
+
+    [Obsolete("Use Ksa.")]
+    Saudi = 2,
+
+    Ksa = 3,
 }
 
+#pragma warning disable CS0618
 public static class RegionExtensions
 {
     public static string BaseUrl(this Region region) => region switch
     {
         Region.Azerbaijan => "https://api.payriff.com",
-        Region.Saudi => "https://api.gccpay.sa",
+        Region.Ksa or Region.Saudi => "https://api.gccpay.sa",
         _ => throw new ArgumentOutOfRangeException(nameof(region), region, "Unknown region"),
     };
 
     public static Currency DefaultCurrency(this Region region) => region switch
     {
         Region.Azerbaijan => Currency.Azn,
-        Region.Saudi => Currency.Sar,
+        Region.Ksa or Region.Saudi => Currency.Sar,
         _ => throw new ArgumentOutOfRangeException(nameof(region), region, "Unknown region"),
     };
 }
+#pragma warning restore CS0618
 
 public enum Currency
 {

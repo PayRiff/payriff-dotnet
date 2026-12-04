@@ -58,7 +58,7 @@ public sealed class MockServer : IDisposable
     public PayriffClient Client(string? merchantId = "ES1000000", Region region = Region.Azerbaijan)
         => new(new PayriffOptions
         {
-            AppKey = "app-key",
+            SecretKey = "secret-key",
             MerchantId = merchantId,
             BaseUrl = new Uri(Url),
             Region = region,

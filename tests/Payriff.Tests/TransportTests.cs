@@ -25,7 +25,7 @@ public sealed class TransportTests : IDisposable
         await _server.Client().Orders.GetAsync("ORD-1");
 
         var sent = _server.Last;
-        Assert.Equal("app-key", sent.Header("Authorization"));
+        Assert.Equal("secret-key", sent.Header("Authorization"));
         Assert.Equal($"payriff-dotnet/{PayriffClient.Version}", sent.Header("User-Agent"));
         Assert.Equal("application/json", sent.Header("Accept"));
         Assert.Null(sent.Header("Content-Type"));
@@ -155,7 +155,7 @@ public sealed class TransportTests : IDisposable
     [Fact]
     public async Task ConnectionFailureRaisesConnectionException()
     {
-        using var client = new PayriffClient(new PayriffOptions { AppKey = "app-key", BaseUrl = new Uri("http://127.0.0.1:1") });
+        using var client = new PayriffClient(new PayriffOptions { SecretKey = "secret-key", BaseUrl = new Uri("http://127.0.0.1:1") });
 
         var error = await Assert.ThrowsAsync<PayriffConnectionException>(() => client.Orders.GetAsync("ORD-1"));
 
@@ -167,7 +167,7 @@ public sealed class TransportTests : IDisposable
     {
         using var client = new PayriffClient(new PayriffOptions
         {
-            AppKey = "app-key",
+            SecretKey = "secret-key",
             BaseUrl = new Uri("http://10.255.255.1"),
             Timeout = TimeSpan.FromMilliseconds(100),
         });
@@ -178,7 +178,7 @@ public sealed class TransportTests : IDisposable
     [Fact]
     public async Task CallerCancellationIsNotReportedAsConnectionFailure()
     {
-        using var client = new PayriffClient(new PayriffOptions { AppKey = "app-key", BaseUrl = new Uri("http://10.255.255.1") });
+        using var client = new PayriffClient(new PayriffOptions { SecretKey = "secret-key", BaseUrl = new Uri("http://10.255.255.1") });
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.Orders.GetAsync("ORD-1", cts.Token));
@@ -187,7 +187,14 @@ public sealed class TransportTests : IDisposable
     [Fact]
     public void ClientValidation()
     {
-        Assert.StartsWith("AppKey is required", Assert.Throws<ArgumentException>(() => new PayriffClient(" ")).Message);
+        Assert.StartsWith("SecretKey is required", Assert.Throws<ArgumentException>(() => new PayriffClient(" ")).Message);
+
+#pragma warning disable CS0618
+        var legacyOptions = new PayriffOptions { AppKey = "k" };
+#pragma warning restore CS0618
+        Assert.Equal("k", legacyOptions.SecretKey);
+        using var legacy = new PayriffClient(legacyOptions);
+        using var legacyNamedArgument = new PayriffClient(appKey: "k");
 
         using var client = new PayriffClient("k");
         Assert.NotNull(client.Orders);

@@ -2,7 +2,11 @@ namespace Payriff;
 
 public sealed class PayriffOptions
 {
-    public required string AppKey { get; init; }
+    public string? SecretKey { get; init; }
+
+    [Obsolete("Use SecretKey.")]
+    public string? AppKey { get => SecretKey; init => SecretKey = value; }
+
     public string? MerchantId { get; init; }
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(60);
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
@@ -17,7 +21,7 @@ public sealed class PayriffClient : IDisposable
     private readonly HttpClient? _ownedHttpClient;
 
     public PayriffClient(string appKey)
-        : this(new PayriffOptions { AppKey = appKey })
+        : this(new PayriffOptions { SecretKey = appKey })
     {
     }
 
@@ -29,9 +33,9 @@ public sealed class PayriffClient : IDisposable
     public PayriffClient(PayriffOptions options, HttpClient? httpClient)
     {
         ArgumentNullException.ThrowIfNull(options);
-        if (string.IsNullOrWhiteSpace(options.AppKey))
+        if (string.IsNullOrWhiteSpace(options.SecretKey))
         {
-            throw new ArgumentException("AppKey is required", nameof(options));
+            throw new ArgumentException("SecretKey is required", nameof(options));
         }
         if (options.Timeout <= TimeSpan.Zero || options.ConnectTimeout <= TimeSpan.Zero)
         {
@@ -52,7 +56,7 @@ public sealed class PayriffClient : IDisposable
             };
             httpClient = _ownedHttpClient;
         }
-        var transport = new Transport(httpClient, baseUrl, options.AppKey, options.MerchantId, options.Timeout);
+        var transport = new Transport(httpClient, baseUrl, options.SecretKey, options.MerchantId, options.Timeout);
         Orders = new OrdersService(transport, currency);
         Payments = new PaymentsService(transport, currency);
         Cards = new CardsService(transport);

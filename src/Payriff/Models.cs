@@ -77,6 +77,7 @@ public sealed class CreateOrderResponse
     public decimal? Amount { get; init; }
     public decimal? Fee { get; init; }
     public decimal? TotalAmount { get; init; }
+    public string? ClientSecret { get; init; }
 }
 
 public sealed class DirectPayResponse

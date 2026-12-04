@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Payriff;
 
-internal sealed class Transport(HttpClient http, string baseUrl, string appKey, string? merchantId, TimeSpan timeout)
+internal sealed class Transport(HttpClient http, string baseUrl, string secretKey, string? merchantId, TimeSpan timeout)
 {
     private const int MaxErrorBody = 500;
     private static readonly string UserAgent = $"payriff-dotnet/{PayriffClient.Version}";
@@ -44,7 +44,7 @@ internal sealed class Transport(HttpClient http, string baseUrl, string appKey, 
         using var message = new HttpRequestMessage(request.Method, Url(request));
         message.Headers.TryAddWithoutValidation("Accept", accept);
         message.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-        message.Headers.TryAddWithoutValidation("Authorization", appKey);
+        message.Headers.TryAddWithoutValidation("Authorization", secretKey);
         foreach (var (name, value) in request.Headers)
         {
             if (!string.IsNullOrEmpty(value))

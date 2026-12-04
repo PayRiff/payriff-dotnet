@@ -18,7 +18,7 @@ dotnet add package Payriff
 ```csharp
 using Payriff;
 
-using var payriff = new PayriffClient(Environment.GetEnvironmentVariable("PAYRIFF_APP_KEY")!);
+using var payriff = new PayriffClient(Environment.GetEnvironmentVariable("PAYRIFF_SECRET_KEY")!);
 
 var order = await payriff.Orders.CreateAsync(new CreateOrderRequest
 {
@@ -40,14 +40,14 @@ is async and accepts a `CancellationToken`.
 ```csharp
 builder.Services.AddSingleton(new PayriffClient(new PayriffOptions
 {
-    AppKey = builder.Configuration["Payriff:AppKey"]!,
+    SecretKey = builder.Configuration["Payriff:SecretKey"]!,
     MerchantId = builder.Configuration["Payriff:MerchantId"],   // payouts and invoices
 }));
 ```
 
 | Option | Required | Default | Notes |
 |---|---|---|---|
-| `AppKey` | yes | — | Application key from the Payriff dashboard. |
+| `SecretKey` | yes | — | Secret key from the Payriff dashboard. |
 | `MerchantId` | for payouts and invoices | — | Merchant ID (e.g. `ES1000000`). |
 | `Timeout` | no | 60 s | Total request timeout. Bank operations can take tens of seconds. |
 | `ConnectTimeout` | no | 10 s | Connection timeout. |
@@ -58,24 +58,26 @@ You can also pass your own `HttpClient` (`new PayriffClient(options, httpClient)
 from `IHttpClientFactory`. Configure its handler with `AllowAutoRedirect = false`; Payriff signals some
 outcomes with redirect status codes that must not be followed.
 
-Keep the app key in user secrets, environment variables or a vault. Never commit it.
+Keep the secret key in user secrets, environment variables or a vault. Never commit it.
+Versions before 0.3.0 called it the app key; `PayriffOptions.AppKey` still works but is obsolete.
 
-### Saudi Arabia
+### Saudi Arabia (KSA)
 
 ```csharp
 using var payriff = new PayriffClient(new PayriffOptions
 {
-    AppKey = Environment.GetEnvironmentVariable("PAYRIFF_APP_KEY")!,
-    Region = Region.Saudi,
+    SecretKey = Environment.GetEnvironmentVariable("PAYRIFF_SECRET_KEY")!,
+    Region = Region.Ksa,
 });
 ```
 
 | Region | API | Default currency |
 |---|---|---|
 | `Region.Azerbaijan` | `https://api.payriff.com` | `Currency.Azn` |
-| `Region.Saudi` | `https://api.gccpay.sa` | `Currency.Sar` |
+| `Region.Ksa` | `https://api.gccpay.sa` | `Currency.Sar` |
 
-Use the app key from the dashboard of the same region (`dashboard.gccpay.sa` for Saudi Arabia).
+Use the secret key from the dashboard of the same region (`dashboard.gccpay.sa` for KSA).
+`Region.Saudi` still works but is obsolete; use `Region.Ksa`.
 A `Currency` set on a request always wins over the region default.
 
 ## Orders
@@ -101,6 +103,10 @@ await payriff.Orders.ExpireAsync(created.OrderId);                    // cancel 
 
 byte[] receiptPdf = await payriff.Orders.DownloadReceiptAsync(created.OrderId);
 ```
+
+`created.ClientSecret` is set only when the application has an active publishable key; otherwise it
+is `null`. Pass it with the order ID to the Payriff web or mobile SDK, which takes the payment in the
+customer's browser or app. Treat it as a secret: don't log it or put it in URLs.
 
 `OrderInfo.PaymentStatus` is a `PaymentStatus` such as `Approved`, `Declined`, `PreauthApproved` or
 `Refunded`. If Payriff adds a status that this SDK version does not know, it reads as
@@ -226,7 +232,7 @@ code) and `ResponseId` (quote it when contacting support).
 
 | Exception | When |
 |---|---|
-| `AuthenticationException` | App key rejected (`14010`, `14013`, `14014`, `14015`) |
+| `AuthenticationException` | Secret key rejected (`14010`, `14013`, `14014`, `14015`) |
 | `ValidationException` | Invalid request (`15400` or HTTP 400) |
 | `RequestRejectedException` | Business refusal (`01000`), e.g. application under review |
 | `InsufficientBalanceException` | Not enough wallet balance for a payout (`01200`) |

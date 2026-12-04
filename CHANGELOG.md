@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added: `CreateOrderResponse.ClientSecret`, set when the application has an active publishable key.
+- The app key is now called the secret key: use `PayriffOptions.SecretKey`. `AppKey` still works
+  but is obsolete. `new PayriffClient(key)` is unchanged.
+- Added `Region.Ksa` for Saudi Arabia. `Region.Saudi` still works but is obsolete.
+
 ## 0.2.0 (unreleased)
 
 - Added: Saudi Arabia support via `PayriffOptions.Region = Region.Saudi`. It uses

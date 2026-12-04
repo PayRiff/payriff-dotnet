@@ -25,7 +25,7 @@ public sealed class ApiTests : IDisposable
     {
         _server.OkRaw("POST", "/api/v3/orders", """
             {"orderId":"ORD-1","paymentUrl":"https://pay.payriff.com/ORD-1","transactionId":77,"comissionRate":2.5,
-             "amount":10.00,"fee":0.25,"totalAmount":10.25}
+             "amount":10.00,"fee":0.25,"totalAmount":10.25,"clientSecret":"pr_cs_v1_abc"}
             """);
 
         var response = await _server.Client().Orders.CreateAsync(new CreateOrderRequest
@@ -47,6 +47,7 @@ public sealed class ApiTests : IDisposable
              "callbackUrl":"https://shop.az/cb","installment":{"type":"BIRKART","period":"PERIOD_3"},"metadata":{"cartId":"c-9"}}
             """, sent.Json);
         Assert.Equal(("ORD-1", 77L, 2.5m, 10.25m), (response.OrderId, response.TransactionId, response.CommissionRate, response.TotalAmount));
+        Assert.Equal("pr_cs_v1_abc", response.ClientSecret);
     }
 
     [Fact]
@@ -54,10 +55,11 @@ public sealed class ApiTests : IDisposable
     {
         _server.Ok("POST", "/api/v3/orders", new { orderId = "ORD-1" });
 
-        await _server.Client().Orders.CreateAsync(new CreateOrderRequest { Amount = 1, Metadata = new Dictionary<string, string>() });
+        var response = await _server.Client().Orders.CreateAsync(new CreateOrderRequest { Amount = 1, Metadata = new Dictionary<string, string>() });
 
         Assert.Null(_server.Last.Header("X-REQUEST-RRN"));
         AssertJson("""{"amount":1,"currency":"AZN","operation":"PURCHASE"}""", _server.Last.Json);
+        Assert.Null(response.ClientSecret);
     }
 
     [Fact]
@@ -144,14 +146,25 @@ public sealed class ApiTests : IDisposable
     public void RegionsMapToBaseUrlAndCurrency()
     {
         Assert.Equal(("https://api.payriff.com", Currency.Azn), (Region.Azerbaijan.BaseUrl(), Region.Azerbaijan.DefaultCurrency()));
-        Assert.Equal(("https://api.gccpay.sa", Currency.Sar), (Region.Saudi.BaseUrl(), Region.Saudi.DefaultCurrency()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PayriffClient(new PayriffOptions { AppKey = "k", Region = (Region)99 }));
+        Assert.Equal(("https://api.gccpay.sa", Currency.Sar), (Region.Ksa.BaseUrl(), Region.Ksa.DefaultCurrency()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PayriffClient(new PayriffOptions { SecretKey = "k", Region = (Region)99 }));
     }
 
     [Fact]
-    public async Task SaudiDefaultsToSar()
+    public void DeprecatedSaudiKeepsItsValueAndName()
     {
-        var client = _server.Client(region: Region.Saudi);
+#pragma warning disable CS0618
+        Assert.Equal(("https://api.gccpay.sa", Currency.Sar), (Region.Saudi.BaseUrl(), Region.Saudi.DefaultCurrency()));
+        Assert.Equal((2, "Saudi"), ((int)Region.Saudi, Region.Saudi.ToString()));
+        Assert.Equal(Region.Saudi, Enum.Parse<Region>("Saudi"));
+#pragma warning restore CS0618
+        Assert.Equal("Ksa", Region.Ksa.ToString());
+    }
+
+    [Fact]
+    public async Task KsaDefaultsToSar()
+    {
+        var client = _server.Client(region: Region.Ksa);
 
         _server.OkRaw("POST", "/api/v3/orders", """{"orderId":"ORD-1"}""");
         await client.Orders.CreateAsync(new CreateOrderRequest { Amount = 1m });
@@ -171,7 +184,7 @@ public sealed class ApiTests : IDisposable
     {
         _server.OkRaw("POST", "/api/v3/orders", """{"orderId":"ORD-1"}""");
 
-        await _server.Client(region: Region.Saudi).Orders.CreateAsync(new CreateOrderRequest { Amount = 1m, Currency = Currency.Usd });
+        await _server.Client(region: Region.Ksa).Orders.CreateAsync(new CreateOrderRequest { Amount = 1m, Currency = Currency.Usd });
 
         Assert.Equal("USD", (string?)_server.Last.Json["currency"]);
     }
