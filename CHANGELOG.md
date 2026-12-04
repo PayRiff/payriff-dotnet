@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-04)
 
 - Added: `CreateOrderResponse.ClientSecret`, set when the application has an active publishable key.
 - The app key is now called the secret key: use `PayriffOptions.SecretKey`. `AppKey` still works
