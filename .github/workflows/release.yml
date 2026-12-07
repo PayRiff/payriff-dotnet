@@ -43,4 +43,10 @@ jobs:
         id: login
         with:
           user: payriff
-      - run: dotnet nuget push out/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+      - name: Push to nuget.org
+        run: |
+          set -o pipefail
+          if ! dotnet nuget push out/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json 2>&1 | tee push.log; then
+            echo "::error title=nuget push failed::$( { grep -iE 'error|response status|forbidden|conflict' push.log || tail -n 5 push.log; } | tr '\n' ' ' | cut -c1-900)"
+            exit 1
+          fi
